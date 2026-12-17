@@ -101,9 +101,9 @@ volumes:
 | `OPENAI_API_KEY` | **Yes** | - | Your OpenAI API key |
 | `LOG_LEVEL` | No | `INFO` | Logging level (DEBUG, INFO, WARNING, ERROR) |
 | `CORS_ORIGINS` | No | `*` | Comma-separated list of allowed origins |
-| `OPENAI_SUMMARY_MODEL` | No | `gpt-5-nano` | Model for CRL summarization |
+| `OPENAI_SUMMARY_MODEL` | No | `gpt-6-luna` | Model for CRL summaries, extraction, and classification |
 | `OPENAI_EMBEDDING_MODEL` | No | `text-embedding-3-large` | Model for embeddings |
-| `OPENAI_QA_MODEL` | No | `gpt-5-nano` | Model for Q&A |
+| `OPENAI_QA_MODEL` | No | `gpt-6-luna` | Model for Q&A |
 
 ## Building the Image
 

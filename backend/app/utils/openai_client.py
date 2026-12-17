@@ -70,8 +70,8 @@ class OpenAIClient:
         Args:
             model: Model name to use
             messages: List of message dicts with 'role' and 'content'
-            temperature: Sampling temperature (0-2)
-            max_tokens: Maximum tokens to generate
+            temperature: Sampling temperature for Chat Completions
+            max_tokens: Token limit for Chat Completions
 
         Returns:
             Generated completion text
@@ -87,20 +87,14 @@ class OpenAIClient:
             return dummy_response
 
         try:
-            # GPT-5 models use the simplified responses API
-            if model.startswith("gpt-5"):
-                # Combine all messages into a single input string
-                input_text = "\n\n".join([f"{msg['role']}: {msg['content']}" for msg in messages])
-
-                response = self.client.responses.create(
-                    model=model,
-                    input=input_text
-                )
+            # Preserve roles and omit legacy sampling parameters for reasoning models.
+            if model.startswith(("gpt-5", "gpt-6")):
+                response = self.client.responses.create(model=model, input=messages)
                 content = response.output_text
-                logger.debug(f"OpenAI completion (GPT-5): {len(content)} chars, model={model}")
+                logger.debug(f"OpenAI Responses: {len(content)} chars, model={model}")
                 return content
 
-            # GPT-4 and earlier use the chat completions API
+            # Keep Chat Completions for legacy model overrides.
             else:
                 completion_params = {
                     "model": model,
@@ -119,7 +113,7 @@ class OpenAIClient:
                     logger.warning(f"OpenAI returned empty content. Model: {model}, finish_reason: {response.choices[0].finish_reason}")
                     content = ""
 
-                logger.debug(f"OpenAI completion (GPT-4): {len(content)} chars, model={model}")
+                logger.debug(f"OpenAI Chat Completions: {len(content)} chars, model={model}")
                 return content
 
         except OpenAIError as e:

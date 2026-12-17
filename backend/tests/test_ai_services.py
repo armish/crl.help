@@ -16,8 +16,6 @@ def dry_run_settings(test_env_vars):
         openai_api_key="sk-dummy-key-for-testing-purposes",
         ai_dry_run=True,
         ai_dry_run_summary_chars=500,
-        openai_summary_model="gpt-5-nano",
-        openai_qa_model="gpt-5-nano",
         openai_embedding_model="text-embedding-3-large"  # 3072 dims
     )
 
@@ -66,7 +64,6 @@ class TestSummarizationService:
 
     def test_summarize_very_long_text(self, summarization_service):
         """Test that very long texts are handled (no truncation in modern models)."""
-        # Modern models (GPT-5, GPT-4o) support 128K-400K token contexts
         # CRLs are typically 5K-50K chars (1K-15K tokens), so no truncation needed
         long_text = "x" * 50000  # ~50K chars, ~15K tokens
         summary = summarization_service.summarize_crl(long_text)
@@ -335,7 +332,7 @@ class TestRAGService:
         assert "[DRY-RUN SUMMARY]" in result["answer"]
         assert result["relevant_crls"] == ["crl1", "crl2"]
         assert 0.0 < result["confidence"] <= 1.0
-        assert result["model"] == "gpt-5-nano"
+        assert result["model"] == rag_service.settings.openai_qa_model
 
     def test_retrieve_similar_crls_no_embeddings_raises_error(self, rag_service, monkeypatch):
         """Test _retrieve_similar_crls when no embeddings in database."""
@@ -430,7 +427,7 @@ class TestRAGService:
             "question": "Test question?",
             "answer": "Test answer.",
             "relevant_crls": ["crl1", "crl2"],
-            "model": "gpt-5-nano"
+            "model": "gpt-6-luna"
         }
 
         rag_service._save_qa(qa_data)
@@ -439,7 +436,7 @@ class TestRAGService:
         assert saved_record["question"] == "Test question?"
         assert saved_record["answer"] == "Test answer."
         assert saved_record["relevant_crl_ids"] == ["crl1", "crl2"]
-        assert saved_record["model"] == "gpt-5-nano"
+        assert saved_record["model"] == qa_data["model"]
         assert "id" in saved_record
 
     def test_get_recent_questions(self, rag_service, monkeypatch):

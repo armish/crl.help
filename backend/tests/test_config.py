@@ -32,12 +32,20 @@ class TestSettings:
         assert settings.app_version == "0.1.0"
         assert settings.api_prefix == "/api"
         assert settings.schedule_hour == 2
-        assert settings.openai_summary_model == "gpt-5-nano"
+        assert settings.openai_summary_model == "gpt-6-luna"
         assert settings.openai_embedding_model == "text-embedding-3-large"  # Updated default
-        assert settings.openai_qa_model == "gpt-5-nano"
+        assert settings.openai_qa_model == "gpt-6-luna"
         assert settings.rag_top_k == 5
         assert settings.ai_dry_run is False  # Default is production mode
         assert settings.ai_dry_run_summary_chars == 500
+
+    def test_text_models_can_be_overridden_independently(self, monkeypatch):
+        monkeypatch.setenv("OPENAI_SUMMARY_MODEL", "gpt-6.2-sol")
+        monkeypatch.setenv("OPENAI_QA_MODEL", "gpt-5.5")
+
+        settings = Settings()
+        assert settings.openai_summary_model == "gpt-6.2-sol"
+        assert settings.openai_qa_model == "gpt-5.5"
 
     def test_openai_api_key_validation_missing(self, test_env_vars):
         """Test that missing OpenAI API key uses default when not in dry-run mode."""
