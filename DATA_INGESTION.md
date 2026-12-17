@@ -310,44 +310,29 @@ backend/
 
 ## Phase 4.2: AI Summarization Service ✅
 
-We've successfully implemented AI-powered summarization using OpenAI's GPT-5-nano model.
+The daily update uses `gpt-6-luna` for summaries, indication and product extraction, and both classification steps. These steps share the `OPENAI_SUMMARY_MODEL` setting. Q&A uses `OPENAI_QA_MODEL` independently.
 
 ### Key Components
 
 #### 1. OpenAI Client Wrapper (`app/utils/openai_client.py`)
 
-Unified client supporting both GPT-4 and GPT-5 models:
+The wrapper sends GPT-5 and GPT-6 requests through the Responses API, preserving message roles. It retains Chat Completions for older models. Set `AI_DRY_RUN=true` to test locally without API charges.
 
-- **GPT-5 models**: Use simplified `responses.create()` API
-- **GPT-4 models**: Use traditional `chat.completions.create()` API
-- **Features**:
-  - Automatic retry logic with exponential backoff (3 attempts)
-  - Dry-run mode for testing without API costs
-  - Comprehensive error handling
-  - Request/response logging
-
-**Key Learning**: GPT-5 models use a completely different API:
 ```python
-# GPT-5: simplified responses API
-response = client.responses.create(model="gpt-5-nano", input=text)
+response = client.responses.create(model="gpt-6-luna", input=messages)
 summary = response.output_text
-
-# GPT-4: chat completions API
-response = client.chat.completions.create(model="gpt-4o-mini", messages=[...])
-summary = response.choices[0].message.content
 ```
 
 #### 2. Summarization Service (`app/services/summarization.py`)
 
 Generates concise summaries focusing on key deficiencies:
 
-- **Input**: Full CRL text (no truncation - modern models support 128K-400K tokens)
+- **Input**: Full CRL text
 - **Output**: ~300-word summary highlighting:
   1. Main deficiencies identified
   2. Problematic areas (clinical, manufacturing, labeling)
   3. Required actions from applicant
-- **Model**: GPT-5-nano (fastest, most cost-effective)
-- **Cost**: ~$0.05 per 1M input tokens, $0.40 per 1M output tokens
+- See [GPT-6 Luna pricing](https://developers.openai.com/api/docs/models/gpt-6-luna) for current input and output rates.
 
 **Important Fix**: Removed aggressive 8000-character truncation that was:
 - Losing 50%+ of content in many CRLs
@@ -390,27 +375,13 @@ Summaries stored in `crl_summaries` table:
 | id | VARCHAR | Unique summary ID (UUID) |
 | crl_id | VARCHAR | References crls(id) |
 | summary | VARCHAR | AI-generated summary text |
-| model | VARCHAR | Model used (e.g., "gpt-5-nano") |
+| model | VARCHAR | Model used (e.g., "gpt-6-luna") |
 | generated_at | TIMESTAMP | Creation timestamp |
 | tokens_used | INTEGER | Token usage (for cost tracking) |
 
 ### Usage Workflow
 
-**Initial setup (one-time):**
-```bash
-# Generate summaries for all 783 CRLs
-python generate_summaries.py
-# Estimated time: 25-35 minutes
-# Estimated cost: ~$0.30-0.40
-```
-
-**Monthly updates (incremental):**
-```bash
-# Only processes new CRLs (3-5 per month)
-python generate_summaries.py
-# Estimated time: ~2-3 minutes
-# Estimated cost: ~$0.01
-```
+Running `python generate_summaries.py` against an existing database processes only letters without summaries. The scheduled workflow checks for FDA changes first. When it detects a change, `ingest_data_ci.py` rebuilds the database and runs all AI stages on the full dataset.
 
 **Handle failures:**
 ```bash
@@ -439,14 +410,13 @@ Key deficiencies and problem areas:
 
 ### Success Metrics ✅
 
-- [x] OpenAI client supports both GPT-4 and GPT-5 models
+- [x] OpenAI client supports Responses and Chat Completions
 - [x] No text truncation - full CRL content processed
 - [x] Progress bar with real-time statistics
 - [x] Automatic retry logic (3 attempts per CRL)
 - [x] Incremental mode for monthly updates
 - [x] Safe defaults (no accidental overwrites)
 - [x] Failed CRL tracking and retry capability
-- [x] Cost-effective (~$0.30-0.40 for all 783 CRLs)
 - [x] High-quality summaries focusing on key deficiencies
 
 ### Files Created/Modified
@@ -455,12 +425,12 @@ Key deficiencies and problem areas:
 backend/
 ├── app/
 │   ├── utils/
-│   │   └── openai_client.py         # GPT-4/GPT-5 unified client
+│   │   └── openai_client.py         # OpenAI client wrapper
 │   └── services/
 │       └── summarization.py         # Summarization service
 ├── generate_summaries.py            # CLI tool for batch processing
 ├── requirements.txt                 # Added tqdm>=4.66.0
-└── .env                            # OPENAI_SUMMARY_MODEL=gpt-5-nano
+└── .env                            # OPENAI_SUMMARY_MODEL=gpt-6-luna
 ```
 
 ## Phase 4.3: Embedding Service ✅

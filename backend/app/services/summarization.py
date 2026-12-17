@@ -55,9 +55,7 @@ class SummarizationService:
         if not crl_text or not crl_text.strip():
             raise ValueError("CRL text cannot be empty")
 
-        # Create the prompt with full text
-        # Modern models (GPT-5, GPT-4o) support 128K-400K token contexts,
-        # so we don't need to truncate CRLs (typically 5K-50K chars / 1K-15K tokens)
+        # Include the full letter so deficiencies near the end are retained.
         prompt = self._create_summary_prompt(crl_text, max_summary_length)
 
         # Generate summary

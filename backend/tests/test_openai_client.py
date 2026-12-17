@@ -39,7 +39,7 @@ class TestOpenAIClientDryRun:
         ]
 
         response = dry_run_client.create_chat_completion(
-            model="gpt-5-nano",
+            model=dry_run_client.settings.openai_summary_model,
             messages=messages
         )
 
@@ -55,7 +55,7 @@ class TestOpenAIClientDryRun:
         messages = [{"role": "user", "content": long_text}]
 
         response = dry_run_client.create_chat_completion(
-            model="gpt-5-nano",
+            model=dry_run_client.settings.openai_summary_model,
             messages=messages
         )
 
@@ -108,7 +108,7 @@ class TestOpenAIClientConfiguration:
 
         text = "x" * 500
         messages = [{"role": "user", "content": text}]
-        response = client.create_chat_completion("gpt-5-nano", messages)
+        response = client.create_chat_completion(settings.openai_summary_model, messages)
 
         # Should respect custom limit
         assert len(response) <= 150  # 100 + prefix + "..."
@@ -134,38 +134,43 @@ class TestOpenAIClientConfiguration:
         assert client_real.client is not None
 
 
-class TestOpenAIClientGPT5Support:
-    """Test GPT-5 API support."""
+class TestOpenAIClientRouting:
+    """Exercise real request routing without calling OpenAI."""
 
-    def test_gpt5_chat_completion_dry_run(self, dry_run_client):
-        """Test that GPT-5 models work in dry-run mode."""
+    @pytest.mark.parametrize("model", ["gpt-6-luna", "gpt-6.2-sol", "gpt-5.5"])
+    def test_responses_preserves_roles(self, model, mocker):
+        sdk = mocker.patch("app.utils.openai_client.OpenAI").return_value
+        sdk.responses.create.return_value.output_text = "Clinical"
+        client = OpenAIClient(Settings(ai_dry_run=False))
         messages = [
-            {"role": "user", "content": "Summarize this CRL document."}
+            {"role": "system", "content": "Classify the deficiency."},
+            {"role": "user", "content": "Efficacy is unclear."},
+            {"role": "assistant", "content": "Clinical issues"},
+            {"role": "user", "content": "Use one category name."},
         ]
 
-        response = dry_run_client.create_chat_completion(
-            model="gpt-5-nano",
-            messages=messages
+        response = client.create_chat_completion(
+            model, messages, temperature=0.3, max_tokens=50
         )
 
-        assert response is not None
-        assert isinstance(response, str)
-        assert "[DRY-RUN SUMMARY]" in response
+        assert response == "Clinical"
+        sdk.responses.create.assert_called_once_with(model=model, input=messages)
+        sdk.chat.completions.create.assert_not_called()
 
-    def test_gpt4_chat_completion_dry_run(self, dry_run_client):
-        """Test that GPT-4 models still work in dry-run mode."""
-        messages = [
-            {"role": "user", "content": "Summarize this CRL document."}
-        ]
+    def test_legacy_chat_completions(self, mocker, mock_openai_client):
+        mocker.patch("app.utils.openai_client.OpenAI", return_value=mock_openai_client)
+        client = OpenAIClient(Settings(ai_dry_run=False))
+        messages = [{"role": "user", "content": "Summarize this CRL."}]
 
-        response = dry_run_client.create_chat_completion(
-            model="gpt-4o-mini",
-            messages=messages
+        response = client.create_chat_completion(
+            "gpt-4o-mini", messages, temperature=0.3, max_tokens=600
         )
 
-        assert response is not None
-        assert isinstance(response, str)
-        assert "[DRY-RUN SUMMARY]" in response
+        assert response == "Test summary"
+        mock_openai_client.chat.completions.create.assert_called_once_with(
+            model="gpt-4o-mini", messages=messages, temperature=0.3, max_tokens=600
+        )
+        mock_openai_client.responses.create.assert_not_called()
 
 
 class TestOpenAIClientDynamicDimensions:

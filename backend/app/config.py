@@ -9,6 +9,9 @@ from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+DEFAULT_TEXT_MODEL = "gpt-6-luna"
+
+
 class Settings(BaseSettings):
     """
     Application settings loaded from environment variables.
@@ -85,8 +88,8 @@ class Settings(BaseSettings):
 
     # OpenAI Model Configuration
     openai_summary_model: str = Field(
-        default="gpt-5-nano",
-        description="OpenAI model for summarization"
+        default=DEFAULT_TEXT_MODEL,
+        description="OpenAI model for summarization, extraction, and classification"
     )
 
     openai_embedding_model: str = Field(
@@ -95,7 +98,7 @@ class Settings(BaseSettings):
     )
 
     openai_qa_model: str = Field(
-        default="gpt-5-nano",
+        default=DEFAULT_TEXT_MODEL,
         description="OpenAI model for Q&A"
     )
 

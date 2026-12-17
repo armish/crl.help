@@ -6,7 +6,7 @@ Backend API for the FDA Complete Response Letters Explorer application.
 
 - **Framework**: FastAPI (async, modern, auto-generated API docs)
 - **Database**: DuckDB (embedded, excellent JSON support, analytics-optimized)
-- **AI Services**: OpenAI API (GPT-4o-mini for summarization, text-embedding-3-small for embeddings)
+- **AI Services**: OpenAI API (`gpt-6-luna` for text, `text-embedding-3-large` for embeddings)
 - **Task Scheduling**: APScheduler (lightweight, in-process scheduler)
 - **Data Processing**: pandas, httpx
 
@@ -60,6 +60,8 @@ All configuration is managed through environment variables. See `.env.example` f
 - `OPENAI_API_KEY` - OpenAI API key for AI services
 
 **Optional (with defaults):**
+- `OPENAI_SUMMARY_MODEL` - Model for summaries, extraction, and classification (default `gpt-6-luna`)
+- `OPENAI_QA_MODEL` - Model for Q&A (default `gpt-6-luna`)
 - `DATABASE_PATH` - Path to DuckDB database (default: `./data/crl_explorer.duckdb`)
 - `FDA_BULK_APPROVED_URL` - URL for approved CRLs bulk download
 - `FDA_BULK_UNAPPROVED_URL` - URL for unapproved CRLs bulk download
